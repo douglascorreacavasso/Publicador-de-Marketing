@@ -69,3 +69,10 @@ Repetição de intent_key; timeout após envio; aprovação retirada; alteraçã
 
 ## Identidade visual e distribuição
 Nome de repositório recomendado: `Publicador-de-Marketing`. Nome de aplicativo: **Publicador de Marketing**. Identidade gráfica: plano de envio com três destinos, representando distribuição controlada. Paleta principal #34D399, destaque #A7F3D0, fundo azul-noite. Ícone vetorial original em [identidade/publicador-marketing/icone.svg](identidade/publicador-marketing/icone.svg); formatos de distribuição e vínculo ao programa definidos em ESTRUTURA-REPOSITORIOS.md. A marca e os nomes finais ficam sujeitos à aprovação do autor.
+
+## Revisão V1.2 — posicionamento de controles e integração opcional FOTON
+Repositório real: https://github.com/douglascorreacavasso/Publicador-de-Marketing. Fundação V0.1 existente; layout abaixo é alvo de desenvolvimento, não captura real.
+
+Topo Importar pacote, Validar, Planejar, Exportar, Pausar, Atualizar status; esquerda campanhas, canais e estado; centro calendário ou fila; direita prévia, perfil, aprovação, destino, evidências e ações Reconciliar, Cancelar, Retentar somente quando seguro. Rodapé log/progresso. FOTON não é necessário; solicitar revisão ao Criador se imagem incompatível, não alterar mídia aprovada. Grafo de intenções, tentativas e recibos, sem confundir envio com confirmação.
+
+O editor FOTON não substitui a responsabilidade do especialista. Para aprendizado, aproveitar princípios de grafo ponderado do LAB_Arch-Neural-v15, com adaptador próprio e histórico privado; não importar memória de conversas ou executar código arbitrário. O aprendizado precisa de evidência, validação, versão e rollback. Ícone da aplicação permanece próprio. Nenhuma integração automaticamente operacional nesta revisão.
