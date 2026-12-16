@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Publicador de Marketing">
+<title>Publicador de Marketing</title>
+<rect x="5" y="5" width="118" height="118" rx="24" fill="#0A1428" stroke="#34D399" stroke-width="3"/>
+<rect x="10" y="10" width="108" height="108" rx="20" fill="none" stroke="#243851" stroke-width="1.5"/>
+<polyline points="27,54 99,28 77,92 57,69 27,54" fill="none" stroke="#34D399" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="57,69 99,28" fill="none" stroke="#34D399" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="57,69 52,91" fill="none" stroke="#34D399" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="26,78 38,78" fill="none" stroke="#A7F3D0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="22,91 34,91" fill="none" stroke="#A7F3D0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="38,103 48,103" fill="none" stroke="#A7F3D0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
