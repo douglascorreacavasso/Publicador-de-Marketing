@@ -10,7 +10,7 @@ from .experiencia import pasta_dados
 from .tema import instalar
 from .inspecao_ffprobe import inspecionar
 
-def main():
+def main(*, smoke=False):
     root = tk.Tk()
     root.title("Publicador de Marketing | Estúdio editorial")
     root.geometry("1280x800")
@@ -41,7 +41,7 @@ def main():
     def page(name):
         p = ttk.Frame(deck, padding=10)
         views[name] = p
-        ttk.Button(nav, text=name, command=lambda: show(name)).pack(fill="x", pady=3)
+        ttk.Button(nav, text=name, command=lambda: guarded(lambda: show(name))()).pack(fill="x", pady=3)
         ttk.Label(p, text=name, font=("Segoe UI", 18, "bold")).pack(anchor="w", pady=(0, 12))
         return p
     def show(name):
@@ -246,6 +246,15 @@ def main():
     for label,fn in [("Aprovar revisão",approve),("Cancelar",cancel),("Exportar ZIP",export),("Histórico",history)]:
         ttk.Button(bar,text=label,command=guarded(fn)).pack(side="left",padx=3)
     show("Central de comando")
+    if smoke:
+        try:
+            for name in views:
+                show(name)
+                root.update_idletasks()
+                root.update()
+        finally:
+            root.destroy()
+        return
     root.mainloop()
 
 if __name__ == "__main__":
