@@ -14,3 +14,21 @@ jobs:
       - run: python -m compileall -q app tests
       - run: python -m unittest discover -s tests -v
       - run: python -m app --autoteste
+  editorial-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar ferramentas de teste
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg xvfb xauth
+      - name: Inspecionar áudio real e executar fluxo editorial
+        run: |
+          ffprobe -version
+          python -m unittest discover -s tests -p test_inspecao_ffprobe.py -v
+          python -m unittest discover -s tests -p test_editorial.py -v
+      - name: Abrir e navegar pelas quatro bancadas Tkinter
+        run: |
+          export ESPECIALISTA_DADOS="$(mktemp -d)"
+          xvfb-run -a python -c "from app.estudio_editorial import main; main(smoke=True)"
