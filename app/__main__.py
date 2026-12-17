@@ -24,6 +24,7 @@ def main():
     import argparse
     p=argparse.ArgumentParser()
     p.add_argument("--autoteste",action="store_true")
+    p.add_argument("--estudio",action="store_true",help="Abrir estúdio editorial experimental local")
     p.add_argument("--entrada",type=Path)
     argumentos(p)
     p.add_argument('--enfileirar',type=Path)
@@ -31,6 +32,10 @@ def main():
     p.add_argument('--cancelar-job')
     p.add_argument('--exportar-job',nargs=2,metavar=('JOB','DESTINO'))
     a=p.parse_args()
+    if a.estudio:
+        if any((a.autoteste,a.entrada,a.enfileirar,a.listar_fila,a.cancelar_job,a.exportar_job,a.exportar_experiencias,a.resumo_rede,a.avaliar)):p.error("Escolha apenas o estúdio ou outra operação.")
+        from .estudio_editorial import main as estudio
+        estudio();return
     if a.autoteste:
         print(json.dumps(processar(EXEMPLO),ensure_ascii=False));return
     if comando_rede(a,NAMESPACE):return
