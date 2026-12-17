@@ -8,3 +8,6 @@ Chamadas reais da bancada e CLI `python -m app --entrada arquivo.json --chamada-
 ## Rodada V5 — prova de integração
 Outbox SQLite com importação idempotente, aprovação vinculada ao hash, fuso, reserva concorrente e entrega incerta sem retry automático. 100 replays e 10 reservas concorrentes no teste. Ainda sem CMP/Postiz ou publicação externa; perfis e revalidação das mídias na hora do envio são requisitos futuros. `python -m app.fila_v3 --help`.
 Arquitetura: [V4 combinada](documentos/ARQUITETURA-COMBINADA-V4-20261217.md). Testes em CI vinculados ao commit; não homologação. Sem alteração da entrada legada, sem release ou instalador novo.
+
+## Pré-flight de mídias — rodada 17/12/2026
+`python -m app.preflight_midia PASTA MANIFESTO.json` ou `python -m app.bancada_preflight`. Verifica integridade local, não codecs ou publicação. [Manual e arquitetura](https://github.com/douglascorreacavasso/Publicador-de-Marketing/blob/main/documentos/ARQUITETURA-AMPLIADA-E-DESENVOLVIMENTO-20261217.md). [CI](https://github.com/douglascorreacavasso/Publicador-de-Marketing/actions/runs/50089068583) concluída com sucesso.
