@@ -115,13 +115,13 @@ Python 3.10+ com Tkinter. Na raiz do checkout da branch:
 Na bancada, escolher pasta e manifesto e clicar Validar integridade. Resultado e erros aparecem no painel. Processamento em thread para não bloquear a interface. Nenhuma publicação ou mudança de arquivo. Não há instalador novo, captura real da bancada ou conexão remota aprovada.
  
 ## 8. Segurança, persistência e testes
-SQLite transacional, chaves únicas, estados auditáveis, backup com verificação de integridade, logs sem segredos. Autorização de plataforma e credenciais ficam no CMP/gerenciador. Não enviar sem aprovação; não contornar autenticação, termos ou cotas. Exportação assistida não confirma entrega. E-mail deve respeitar descadastro. Requer validação de mídia por FFprobe, regras oficiais versionadas e proteção de arquivos temporários/ZIP. Mode aula sem efeitos externos.
+SQLite transacional, chaves únicas, estados auditáveis, backup com verificação de integridade, logs sem segredos. Autorização de plataforma e credenciais ficam no CMP/gerenciador. Não enviar sem aprovação; não contornar autenticação, termos ou cotas. Exportação assistida não confirma entrega. E-mail deve respeitar descadastro. Requer validação de mídia por FFprobe, regras oficiais versionadas e proteção de arquivos temporários/ZIP. Modo Aula sem efeitos externos.
  
 Commits desta rodada:
 - d97ac51861259dcb994ced064b39cb2c64665bce — motor.
 - 1c4fa252602e4313e08fe30a7d3e6cf702591047 — sete cenários unitários (link pode ser pulado se SO não permitir).
 - fb720e04a2b7e93ffba9df76ee90cfb938268df3 — bancada Tkinter.
-CI do segundo commit confirmada success em Windows e Ubuntu: https://github.com/douglascorreacavasso/Publicador-de-Marketing/actions/runs/50088897672 ; compilação, unittest e autoteste concluíram. CI da bancada: https://github.com/douglascorreacavasso/Publicador-de-Marketing/actions/runs/50089068583 (em andamento na consulta inicial; verificar conclusão). Não houve teste manual de GUI nesta rodada.
+CI do segundo commit confirmada success em Windows e Ubuntu: https://github.com/douglascorreacavasso/Publicador-de-Marketing/actions/runs/50088897672 ; compilação, unittest e autoteste concluíram. CI da bancada: https://github.com/douglascorreacavasso/Publicador-de-Marketing/actions/runs/50089068583 (conclusão success verificada posteriormente). Não houve teste manual de GUI nesta rodada.
  
 ## 9. Plano de desenvolvimento e aceite
 1. Inventário das versões e licenças; comparar interface Postiz/Mixpost e selecionar componentes compatíveis.
