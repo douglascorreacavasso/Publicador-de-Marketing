@@ -1,0 +1,2 @@
+# V0.4 — fila pela interface
+Botão Abrir fila real de distribuição, bloqueado enquanto Modo Aula está marcado. Janela modal com tabela de campanhas, destino, horário UTC, estado e detalhes do job. Importar pedido validado, confirmar localmente, atualizar, cancelar tarefa não exportada ou exportar manifesto sem publicação. O fluxo usa a mesma Fila SQLite do CLI, limites de arquivo e registro de experiência. Não há integração CMP ou postagem; calendário mensal e confirmação remota pendentes. Testes existentes da fila e novos testes de arquivos; inspeção gráfica ainda pendente.

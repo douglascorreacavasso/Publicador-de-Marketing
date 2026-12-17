@@ -4,7 +4,8 @@ from pathlib import Path
 from datetime import datetime, timezone
 from .motor import processar
 from .experiencia import rede_local, argumentos, comando_rede, pasta_dados
-from .fila import Fila
+from .fila import Fila, validar
+from .arquivos import ler_entrada
 NAMESPACE="publicador-marketing"
 SERVICO="prevalidar_distribuicao"
 NOME="Publicador de Marketing"
@@ -37,7 +38,7 @@ def main():
         if sum(bool(x) for x in (a.enfileirar,a.listar_fila,a.cancelar_job,a.exportar_job))!=1:p.error('Escolha uma operação de fila.')
         fila=Fila(pasta_dados(NAMESPACE)/'fila.sqlite')
         if a.enfileirar:
-            pedido=json.loads(a.enfileirar.read_text(encoding='utf-8'));r=fila.enfileirar(pedido);entrada=pedido;servico='enfileirar'
+            pedido=json.loads(ler_entrada(a.enfileirar));r=fila.enfileirar(pedido);entrada=pedido;servico='enfileirar'
         elif a.cancelar_job:r=fila.cancelar(a.cancelar_job);entrada={'job':a.cancelar_job};servico='cancelar_job'
         elif a.exportar_job:r=fila.exportar(*a.exportar_job);entrada={'job':a.exportar_job[0]};servico='exportar_job'
         else:print(json.dumps(fila.listar(),ensure_ascii=False));return
@@ -45,14 +46,14 @@ def main():
         except Exception:r['aviso_experiencia']='Operação local realizada; memória indisponível.'
         print(json.dumps(r,ensure_ascii=False));return
     if a.entrada:
-        r,eid=rede_local(NAMESPACE).executar(SERVICO,processar,a.entrada.read_text(encoding="utf-8"),"externa",a.chamada_id)
+        r,eid=rede_local(NAMESPACE).executar(SERVICO,processar,ler_entrada(a.entrada),"externa",a.chamada_id)
         print(json.dumps({**r,"experiencia_id":eid},ensure_ascii=False));return
     import tkinter as tk
-    from tkinter import ttk,messagebox
+    from tkinter import ttk,messagebox,filedialog
     if os.name=="nt":
         import ctypes
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(ID)
-    root=tk.Tk();root.title(NOME+" — 0.2.0");root.geometry("950x730");root.minsize(680,540);root.configure(bg="#0A1428")
+    root=tk.Tk();root.title(NOME+" — 0.4.0");root.geometry("950x730");root.minsize(680,540);root.configure(bg="#0A1428")
     base=Path(__file__).resolve().parent.parent/"identidade_visual"
     logo=tk.PhotoImage(file=str(base/"logo.png"));root.iconphoto(True,logo)
     if os.name=="nt":root.iconbitmap(str(base/"app.ico"))
@@ -77,5 +78,72 @@ def main():
     ttk.Button(barra,text="Exemplo — Modo Aula",command=exemplo).pack(side="left")
     ttk.Button(barra,text="Validar intenção de distribuição",command=executar).pack(side="left",padx=8)
     ttk.Checkbutton(barra,text="Modo Aula (sem histórico)",variable=modo).pack(side="left")
+    def abrir_fila():
+        if modo.get():
+            messagebox.showinfo("Modo Aula","Desmarque Modo Aula para acessar a fila real. Nenhuma tarefa de aula será agendada.")
+            return
+        try:fila=Fila(pasta_dados(NAMESPACE)/"fila.sqlite")
+        except Exception as exc:messagebox.showerror("Fila",str(exc));return
+        w=tk.Toplevel(root);w.title("Fila local de distribuição");w.geometry("1000x650");w.minsize(760,500)
+        # Janela modal evita alterações de modo enquanto a fila está aberta.
+        w.transient(root);w.grab_set()
+        ttk.Label(w,text="Distribuição assistida — nenhum envio remoto",font=("Segoe UI",15,"bold")).pack(pady=12)
+        tabela=ttk.Treeview(w,columns=("campanha","destino","horario","estado"),show="headings",selectmode="browse")
+        for col,label,width in [("campanha","Campanha",190),("destino","Destino",130),("horario","Agendado (UTC)",210),("estado","Estado",160)]:
+            tabela.heading(col,text=label);tabela.column(col,width=width)
+        tabela.pack(fill="both",expand=True,padx=12,pady=8)
+        detalhe=tk.Text(w,height=8,wrap="word",state="disabled");detalhe.pack(fill="x",padx=12,pady=8)
+        itens={}
+        def mostrar(texto):
+            detalhe.configure(state="normal");detalhe.delete("1.0","end");detalhe.insert("1.0",texto);detalhe.configure(state="disabled")
+        def selecao():
+            ids=tabela.selection()
+            if not ids:raise ValueError("Selecione um job.")
+            return ids[0]
+        def detalhe_selecao(_=None):
+            try:
+                j=itens[selecao()]
+                mostrar(json.dumps(j,ensure_ascii=False,indent=2))
+            except ValueError:mostrar("")
+        def atualizar():
+            tabela.delete(*tabela.get_children());itens.clear()
+            for item in fila.listar():
+                j=item["job"];id=j["job_id"];itens[id]=item
+                tabela.insert("","end",iid=id,values=(j["campanha"],j["destino"],j["agendado_em"],item["estado"]))
+            mostrar("Selecione um job. A lista mostra até 1000 registros recentes.")
+        def observar(servico,entrada,r):
+            try:rede_local(NAMESPACE).observar(servico,entrada,r,origem="local")
+            except Exception:messagebox.showwarning("Memória","Operação local realizada; registro de experiência indisponível.",parent=w)
+        def importar_job():
+            path=filedialog.askopenfilename(parent=w,title="Importar pedido aprovado pelo Marketron",filetypes=[("JSON","*.json")])
+            if not path:return
+            try:
+                pedido=json.loads(ler_entrada(path));j=validar(pedido)
+                msg=f"Campanha: {j['campanha']}\nDestino: {j['destino']}\nConta: {j['conta_ref']}\nHorário UTC: {j['agendado_em']}\n\n{j['titulo']}\n{j['texto']}\n\nConfirmar inclusão na fila local?"
+                if not messagebox.askyesno("Revisar pedido",msg,parent=w):return
+                r=fila.enfileirar(pedido);observar("enfileirar",pedido,r);atualizar()
+                messagebox.showinfo("Fila","Pedido novo." if r["novo"] else "Intenção existente; nenhuma duplicação.",parent=w)
+            except Exception as exc:messagebox.showerror("Importação",str(exc),parent=w)
+        def cancelar():
+            try:
+                id=selecao()
+                if messagebox.askyesno("Cancelar job","Cancelar tarefa local ainda não exportada?",parent=w):
+                    r=fila.cancelar(id);observar("cancelar_job",{"job":id},r);atualizar()
+            except Exception as exc:messagebox.showerror("Cancelamento",str(exc),parent=w)
+        def exportar():
+            try:
+                id=selecao()
+                path=filedialog.asksaveasfilename(parent=w,initialfile="pedido-distribuicao.json",defaultextension=".json",filetypes=[("JSON","*.json")])
+                if path:
+                    r=fila.exportar(id,path);observar("exportar_job",{"job":id},r);atualizar()
+                    messagebox.showinfo("Exportação","Arquivo salvo para entrega assistida; não foi publicado.",parent=w)
+            except Exception as exc:messagebox.showerror("Exportação",str(exc),parent=w)
+        b=ttk.Frame(w);b.pack(fill="x",padx=12,pady=12)
+        for label,cmd in [("Importar pedido",importar_job),("Atualizar",atualizar),("Cancelar job",cancelar),("Exportar job",exportar),("Fechar",w.destroy)]:
+            ttk.Button(b,text=label,command=cmd).pack(side="left",padx=4)
+        tabela.bind("<<TreeviewSelect>>",detalhe_selecao)
+        atualizar()
+    fila_barra=ttk.Frame(root);fila_barra.pack(fill="x",padx=22,pady=8)
+    ttk.Button(fila_barra,text="Abrir fila real de distribuição",command=abrir_fila).pack(side="left")
     saida.pack(fill="both",expand=True,padx=22,pady=14);exemplo();root.mainloop()
 if __name__=="__main__":main()
