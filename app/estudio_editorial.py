@@ -8,9 +8,9 @@ from tkinter import ttk, filedialog, messagebox
 from .editorial import Editorial, criar_rascunho, CANAIS
 from .experiencia import pasta_dados
 from .tema import instalar
-from .inspecao_ffprobe import inspecionar
+from .biblioteca_midia import analisar_biblioteca, PERFIS
 
-def main(*, smoke=False):
+def main(*, smoke=False, capture_dir=None):
     root = tk.Tk()
     root.title("Publicador de Marketing | Estúdio editorial")
     root.geometry("1280x800")
@@ -48,7 +48,7 @@ def main(*, smoke=False):
         for v in views.values():
             v.pack_forget()
         views[name].pack(fill="both", expand=True)
-        if name in ("Central de comando", "Calendário e fila"):
+        if name in ("Central de comando", "Calendário e fila", "Feed editorial"):
             refresh()
     def guarded(fn):
         def run():
@@ -70,7 +70,7 @@ def main(*, smoke=False):
     comp = page("Compositor")
     values = {}
     form = ttk.Frame(comp)
-    form.pack(fill="x")
+    form.pack(side="top",fill="x")
     for i, (label, key, default) in enumerate([
         ("Campanha", "campanha", ""), ("Intenção única", "intencao", ""),
         ("Canal", "canal", "Instagram"), ("Conta (referência)", "conta", ""),
@@ -81,9 +81,21 @@ def main(*, smoke=False):
         widget = ttk.Combobox(form, textvariable=v, values=CANAIS, state="readonly") if key == "canal" else ttk.Entry(form, textvariable=v)
         widget.grid(row=i, column=1, sticky="ew", padx=8, pady=4)
     form.columnconfigure(1, weight=1)
-    ttk.Label(comp, text="Legenda • a revisão aprovada não é alterada silenciosamente").pack(anchor="w", pady=(12, 4))
-    legenda = tk.Text(comp, height=8, wrap="word")
-    legenda.pack(fill="both", expand=True)
+    split = ttk.Frame(comp)
+    split.pack(fill="both",expand=True,pady=10)
+    left = ttk.Frame(split);left.pack(side="left",fill="both",expand=True,padx=(0,12))
+    right = ttk.Frame(split);right.pack(side="left",fill="both",expand=True)
+    ttk.Label(left,text="COMPOSIÇÃO",style="Section.TLabel").pack(anchor="w")
+    legenda = tk.Text(left,height=8,wrap="word",width=42)
+    legenda.pack(fill="both",expand=True)
+    ttk.Label(right,text="PRÉVIA EDITORIAL • estimativa local",style="Section.TLabel").pack(anchor="w")
+    preview = tk.Text(right,height=8,width=38,wrap="word",state="disabled")
+    preview.pack(fill="both",expand=True)
+    def update_preview(*_):
+        put(preview,values["canal"].get()+" / "+values["conta"].get()+"\n\n"+legenda.get("1.0","end-1c"))
+    legenda.bind("<KeyRelease>",update_preview)
+    for k in ("canal","conta"):
+        values[k].trace_add("write",update_preview)
     media = page("Biblioteca e mídia")
     folder, manifest = tk.StringVar(), tk.StringVar()
     def choose(var, pick):
@@ -98,6 +110,10 @@ def main(*, smoke=False):
         ttk.Entry(line, textvariable=var).pack(side="left", fill="x", expand=True)
         ttk.Button(line, text="Selecionar", command=lambda v=var,p=pick: choose(v,p)).pack(side="right", padx=5)
     ttk.Label(media, text="O manifesto é opcional para texto. Arquivos não são copiados ao banco; mantenha a pasta original para revisão e exportação.").pack(anchor="w")
+    profile = tk.StringVar(value="Sem perfil")
+    ttk.Combobox(media,textvariable=profile,values=("Sem perfil",)+tuple(PERFIS),state="readonly").pack(anchor="w",pady=4)
+    thumb = ttk.Label(media,text="Miniatura local")
+    thumb.pack(anchor="w",pady=4)
     media_report = tk.Text(media, height=12, wrap="word", state="disabled")
     def read_manifest():
         if not manifest.get():
@@ -142,12 +158,13 @@ def main(*, smoke=False):
         if not folder.get() or m is None:
             raise ValueError("Selecione pasta e manifesto")
         location = folder.get()
+        chosen_profile = profile.get()
         results = queue.Queue()
         probe_button.configure(state="disabled")
         status.set("Inspecionando cabeçalhos com FFprobe…")
         def worker():
             try:
-                results.put((True, inspecionar(location, m)))
+                results.put((True, analisar_biblioteca(location,m,pasta_dados("publicador-marketing")/"miniaturas",chosen_profile)))
             except Exception as e:
                 results.put((False, str(e)))
         def poll():
@@ -157,6 +174,12 @@ def main(*, smoke=False):
                 root.after(100, poll)
                 return
             put(media_report, json.dumps(value, ensure_ascii=False, indent=2))
+            if ok:
+                item = next((a for a in value["assets"] if a.get("miniatura")),None)
+                if item:
+                    photo = tk.PhotoImage(file=item["miniatura"])
+                    thumb.configure(image=photo,text="")
+                    thumb.image = photo
             status.set("Cabeçalhos inspecionados." if ok else "Inspeção indisponível ou rejeitada.")
             probe_button.configure(state="normal")
         threading.Thread(target=worker, daemon=True).start()
@@ -206,6 +229,10 @@ def main(*, smoke=False):
     table.pack(fill="both",expand=True)
     detail = tk.Text(cal, height=8, wrap="word",state="disabled")
     detail.pack(fill="x",pady=6)
+    feed = page("Feed editorial")
+    ttk.Label(feed,text="Publicações locais no mês selecionado • não representa feed remoto").pack(anchor="w")
+    feed_text = tk.Text(feed,wrap="word",state="disabled")
+    feed_text.pack(fill="both",expand=True,pady=10)
     selected_rows = {}
     def selection():
         ids = table.selection()
@@ -269,7 +296,8 @@ def main(*, smoke=False):
             slots[key] = slots.get(key, 0) + 1
         conflicts = sum(n - 1 for n in slots.values() if n > 1)
         summary.set(f"Mês {month.get()} UTC • {len(rows)} tarefas • {conflicts} coincidências de horário/conta/canal\n" + "  |  ".join(f"{k}: {v}" for k,v in sorted(states.items())))
-        put(detail,"Selecione uma tarefa para revisar o conteúdo exato e o hash.")
+        put(detail,"Arraste uma linha para um dia do calendário ou use Reagendar. A revisão anterior fica no histórico.")
+        put(feed_text,"\n\n".join(f"{r['draft']['canal']}  •  {r['state']}  •  {r['due']}\n{r['draft']['campanha']} / {r['draft']['conta']}\n{r['draft']['legenda']}" for r in rows) or "Nenhuma publicação no mês.")
     def approve():
         ident = selection()
         r = selected_rows[ident]
@@ -305,6 +333,17 @@ def main(*, smoke=False):
     bar.pack(fill="x")
     for label,fn in [("Enviar revisão",review),("Aprovar",approve),("Agendar",schedule),("Reagendar",reschedule),("Cancelar",cancel),("Exportar ZIP",export),("Histórico",history)]:
         ttk.Button(bar,text=label,command=guarded(fn)).pack(side="left",padx=3)
+    if capture_dir is not None:
+        # Base de teste isolada pela CI. Não publicar nem alterar base do operador.
+        for i,(channel,state) in enumerate((("Instagram","scheduled"),("YouTube","review"),("Facebook","draft"))):
+            due=datetime.now(timezone.utc).replace(day=10+i,hour=13,minute=0,second=0,microsecond=0)
+            d=criar_rascunho(campanha="Campanha de teste",intencao=f"fixture-{i}",canal=channel,conta="conta-ficticia",horario=due.isoformat(),legenda="Conteúdo sintético para comprovação do estúdio.")
+            ident=q.registrar(d)
+            if state!="draft":q.enviar_revisao(ident)
+            if state=="scheduled":q.aprovar_editorial(ident,ident);q.agendar_editorial(ident)
+        values["campanha"].set("Campanha de teste");values["conta"].set("conta-ficticia")
+        legenda.insert("1.0","Conteúdo sintético — prévia da composição local.")
+        update_preview()
     show("Central de comando")
     if smoke:
         try:
@@ -312,6 +351,11 @@ def main(*, smoke=False):
                 show(name)
                 root.update_idletasks()
                 root.update()
+                if capture_dir is not None:
+                    import subprocess
+                    dest=Path(capture_dir);dest.mkdir(parents=True,exist_ok=True)
+                    filename=f"{list(views).index(name)+1:02d}.png"
+                    subprocess.run(["import","-window","root",str(dest/filename)],check=True,timeout=20)
         finally:
             root.destroy()
         return

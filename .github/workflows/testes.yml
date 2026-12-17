@@ -22,13 +22,19 @@ jobs:
         with:
           python-version: '3.12'
       - name: Instalar ferramentas de teste
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg xvfb xauth
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg xvfb xauth imagemagick
       - name: Inspecionar áudio real e executar fluxo editorial
         run: |
           ffprobe -version
           python -m unittest discover -s tests -p test_inspecao_ffprobe.py -v
           python -m unittest discover -s tests -p test_editorial.py -v
+          python -m unittest discover -s tests -p test_biblioteca_midia.py -v
       - name: Abrir e navegar pelas quatro bancadas Tkinter
         run: |
           export ESPECIALISTA_DADOS="$(mktemp -d)"
-          xvfb-run -a python -c "from app.estudio_editorial import main; main(smoke=True)"
+          xvfb-run -a -s "-screen 0 1440x900x24" python -c "from app.estudio_editorial import main; main(smoke=True,capture_dir='capturas')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capturas-editorial-rodada1
+          path: capturas/*.png
+          if-no-files-found: error
