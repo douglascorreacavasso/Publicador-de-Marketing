@@ -3,7 +3,8 @@ import json, sqlite3, os
 from pathlib import Path
 from datetime import datetime, timezone
 from .motor import processar
-from .experiencia import rede_local, argumentos, comando_rede
+from .experiencia import rede_local, argumentos, comando_rede, pasta_dados
+from .fila import Fila
 NAMESPACE="publicador-marketing"
 SERVICO="prevalidar_distribuicao"
 NOME="Publicador de Marketing"
@@ -24,10 +25,25 @@ def main():
     p.add_argument("--autoteste",action="store_true")
     p.add_argument("--entrada",type=Path)
     argumentos(p)
+    p.add_argument('--enfileirar',type=Path)
+    p.add_argument('--listar-fila',action='store_true')
+    p.add_argument('--cancelar-job')
+    p.add_argument('--exportar-job',nargs=2,metavar=('JOB','DESTINO'))
     a=p.parse_args()
     if a.autoteste:
         print(json.dumps(processar(EXEMPLO),ensure_ascii=False));return
     if comando_rede(a,NAMESPACE):return
+    if any((a.enfileirar,a.listar_fila,a.cancelar_job,a.exportar_job)):
+        if sum(bool(x) for x in (a.enfileirar,a.listar_fila,a.cancelar_job,a.exportar_job))!=1:p.error('Escolha uma operação de fila.')
+        fila=Fila(pasta_dados(NAMESPACE)/'fila.sqlite')
+        if a.enfileirar:
+            pedido=json.loads(a.enfileirar.read_text(encoding='utf-8'));r=fila.enfileirar(pedido);entrada=pedido;servico='enfileirar'
+        elif a.cancelar_job:r=fila.cancelar(a.cancelar_job);entrada={'job':a.cancelar_job};servico='cancelar_job'
+        elif a.exportar_job:r=fila.exportar(*a.exportar_job);entrada={'job':a.exportar_job[0]};servico='exportar_job'
+        else:print(json.dumps(fila.listar(),ensure_ascii=False));return
+        try:r['experiencia_id']=rede_local(NAMESPACE).observar(servico,entrada,r,origem='externa')
+        except Exception:r['aviso_experiencia']='Operação local realizada; memória indisponível.'
+        print(json.dumps(r,ensure_ascii=False));return
     if a.entrada:
         r,eid=rede_local(NAMESPACE).executar(SERVICO,processar,a.entrada.read_text(encoding="utf-8"),"externa",a.chamada_id)
         print(json.dumps({**r,"experiencia_id":eid},ensure_ascii=False));return
