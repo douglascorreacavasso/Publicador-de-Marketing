@@ -30,13 +30,15 @@ class TestEditorial(unittest.TestCase):
         self.assertEqual(len(self.q.agenda("2026-12-20T00:00:00+00:00", "2026-12-21T00:00:00+00:00")), 1)
         with self.assertRaises(ValueError):
             self.q.exportar_assistido(ident, self.root / "p.zip", root=self.root)
+        self.q.enviar_revisao(ident)
         self.q.aprovar_editorial(ident, ident, root=self.root)
+        self.q.agendar_editorial(ident)
         result = self.q.exportar_assistido(ident, self.root / "p.zip", root=self.root)
         self.assertFalse(result["publicado"])
         with zipfile.ZipFile(self.root / "p.zip") as z:
             self.assertEqual(z.read("midias/arte.png"), self.data)
             self.assertEqual(json.loads(z.read("manifesto.json"))["job_id"], ident)
-        self.assertEqual([r["state"] for r in self.q.historico(ident)], ["draft","approved","exported_local"])
+        self.assertEqual([r["state"] for r in self.q.historico(ident)], ["draft","review","approved","scheduled","exported_local"])
         with self.assertRaises(ValueError):
             self.q.exportar_assistido(ident, self.root / "outro.zip", root=self.root)
     def test_edicao_e_adulteracao(self):
@@ -45,15 +47,19 @@ class TestEditorial(unittest.TestCase):
             self.q.registrar(self.draft(legenda="Mudança"), self.root)
         with self.assertRaises(ValueError):
             self.q.aprovar_editorial(ident, "outro", root=self.root)
+        self.q.enviar_revisao(ident)
         self.q.aprovar_editorial(ident, ident, root=self.root)
+        self.q.agendar_editorial(ident)
         (self.root / "arte.png").write_bytes(b"x" * len(self.data))
         with self.assertRaises(ValueError):
             self.q.exportar_assistido(ident, self.root / "p.zip", root=self.root)
         self.assertFalse((self.root / "p.zip").exists())
-        self.assertEqual(self.q.obter(ident)["state"], "approved")
+        self.assertEqual(self.q.obter(ident)["state"], "scheduled")
     def test_colisao_arquivo_e_cancelamento(self):
         ident = self.q.registrar(self.draft(manifest=None))
+        self.q.enviar_revisao(ident)
         self.q.aprovar_editorial(ident, ident)
+        self.q.agendar_editorial(ident)
         dest = self.root / "p.zip"
         dest.write_bytes(b"preservar")
         with self.assertRaises(FileExistsError):
@@ -66,3 +72,19 @@ class TestEditorial(unittest.TestCase):
             self.draft(horario="2026-12-20T10:00:00")
         self.q.registrar(self.draft(manifest=None))
         self.assertEqual(self.q.agenda("2026-12-20T00:00:00+00:00","2026-12-21T00:00:00+00:00","X"), [])
+    def test_reagendamento_invalida_aprovacao(self):
+        ident = self.q.registrar(self.draft(manifest=None))
+        with self.assertRaises(ValueError):
+            self.q.aprovar_editorial(ident, ident)
+        self.q.enviar_revisao(ident)
+        self.q.aprovar_editorial(ident, ident)
+        self.q.agendar_editorial(ident)
+        new = self.q.reagendar(ident,"2026-12-23T13:00:00+00:00")
+        self.assertNotEqual(new,ident)
+        self.assertEqual(self.q.obter(ident)["state"],"superseded")
+        self.assertEqual(self.q.obter(new)["state"],"draft")
+        self.assertIsNone(self.q.obter(new)["approved_hash"])
+        self.assertEqual([x["id"] for x in self.q.linhagem(new)],[new,ident])
+        self.assertEqual(len(self.q.agenda("2026-12-20T00:00:00+00:00","2026-12-24T00:00:00+00:00")),1)
+        with self.assertRaises(ValueError):
+            self.q.exportar_assistido(new,self.root/"new.zip")

@@ -61,6 +61,7 @@ class Editorial(Fila):
             c.executescript("""
                 CREATE TABLE IF NOT EXISTS editorial_intents(
                     intent TEXT PRIMARY KEY, job_id TEXT NOT NULL UNIQUE);
+                CREATE TABLE IF NOT EXISTS editorial_revisions(job_id TEXT PRIMARY KEY, previous_id TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS editorial_events(
                     seq INTEGER PRIMARY KEY, job_id TEXT NOT NULL,
                     state TEXT NOT NULL, at TEXT NOT NULL);
@@ -90,6 +91,57 @@ class Editorial(Fila):
         if row is None:
             raise ValueError("Tarefa editorial inexistente")
         return row
+    def enviar_revisao(self, ident):
+        with closing(self.connect()) as c, c:
+            c.execute("BEGIN IMMEDIATE")
+            row = self._editorial_row(c, ident)
+            if row["state"] != "draft":
+                raise ValueError("Somente rascunho pode entrar em revisão")
+            c.execute("UPDATE jobs SET state='review' WHERE id=?", (ident,))
+            self._event(c, ident, "review")
+    def agendar_editorial(self, ident):
+        with closing(self.connect()) as c, c:
+            c.execute("BEGIN IMMEDIATE")
+            row = self._editorial_row(c, ident)
+            if row["state"] != "approved" or row["approved_hash"] != ident:
+                raise ValueError("Aprovação da revisão exigida")
+            c.execute("UPDATE jobs SET state='scheduled' WHERE id=?", (ident,))
+            self._event(c, ident, "scheduled")
+    def reagendar(self, ident, horario, *, root=None):
+        """Cria revisão; invalida aprovação e preserva a anterior no histórico."""
+        with closing(self.connect()) as c, c:
+            c.execute("BEGIN IMMEDIATE")
+            row = self._editorial_row(c, ident)
+            if row["state"] not in ("draft", "review", "approved", "scheduled"):
+                raise ValueError("Estado não permite reagendamento")
+            draft = verificar_editorial(json.loads(row["payload"]), root)
+            new_due = utc(horario)
+            if new_due == row["due"]:
+                return ident
+            updated = dict(draft)
+            updated["agendamento"] = new_due
+            updated.pop("chave_idempotencia")
+            updated["chave_idempotencia"] = hashlib.sha256(json.dumps(updated,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+            new_id = digest(updated)
+            if c.execute("SELECT 1 FROM jobs WHERE id=?", (new_id,)).fetchone():
+                raise ValueError("Revisão anterior já existe; escolha outro horário")
+            c.execute("INSERT INTO jobs VALUES(?,?,?,'draft',NULL,NULL)", (new_id,canonical(updated),new_due))
+            c.execute("UPDATE jobs SET state='superseded',approved_hash=NULL WHERE id=?", (ident,))
+            c.execute("UPDATE editorial_intents SET job_id=? WHERE job_id=?", (new_id,ident))
+            c.execute("INSERT INTO editorial_revisions VALUES(?,?)", (new_id,ident))
+            self._event(c,ident,"superseded")
+            self._event(c,new_id,"draft")
+        return new_id
+    def linhagem(self, ident):
+        with closing(self.connect()) as c:
+            rows = []
+            seen = set()
+            while ident and ident not in seen:
+                seen.add(ident)
+                rows.append({"id":ident,"events":[dict(r) for r in c.execute("SELECT state,at FROM editorial_events WHERE job_id=? ORDER BY seq",(ident,))]})
+                p = c.execute("SELECT previous_id FROM editorial_revisions WHERE job_id=?", (ident,)).fetchone()
+                ident = p[0] if p else None
+            return rows
     def aprovar_editorial(self, ident, revision, *, root=None):
         if revision != ident:
             raise ValueError("Hash de aprovação divergente")
@@ -97,15 +149,15 @@ class Editorial(Fila):
             c.execute("BEGIN IMMEDIATE")
             row = self._editorial_row(c, ident)
             draft = verificar_editorial(json.loads(row["payload"]), root)
-            if digest(draft) != ident or row["state"] != "draft":
-                raise ValueError("Revisão ou estado inválido")
+            if digest(draft) != ident or row["state"] != "review":
+                raise ValueError("Envie à revisão antes de aprovar")
             c.execute("UPDATE jobs SET state='approved',approved_hash=? WHERE id=?", (ident, ident))
             self._event(c, ident, "approved")
     def cancelar_editorial(self, ident):
         with closing(self.connect()) as c, c:
             c.execute("BEGIN IMMEDIATE")
             row = self._editorial_row(c, ident)
-            if row["state"] not in ("draft", "approved"):
+            if row["state"] not in ("draft", "review", "approved", "scheduled"):
                 raise ValueError("Somente tarefa não entregue pode ser cancelada")
             c.execute("UPDATE jobs SET state='cancelled',approved_hash=NULL WHERE id=?", (ident,))
             self._event(c, ident, "cancelled")
@@ -133,8 +185,8 @@ class Editorial(Fila):
         with closing(self.connect()) as c, c:
             c.execute("BEGIN IMMEDIATE")
             row = self._editorial_row(c, ident)
-            if row["state"] != "approved" or row["approved_hash"] != ident:
-                raise ValueError("Requer revisão aprovada ainda não exportada")
+            if row["state"] != "scheduled" or row["approved_hash"] != ident:
+                raise ValueError("Requer revisão aprovada e agendada ainda não exportada")
             draft = verificar_editorial(json.loads(row["payload"]), root)
             if digest(draft) != ident:
                 raise ValueError("Hash da revisão divergente")

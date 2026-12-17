@@ -218,6 +218,23 @@ def main(*, smoke=False):
             r = selected_rows[ids[0]]
             put(detail, json.dumps(r,ensure_ascii=False,indent=2))
     table.bind("<<TreeviewSelect>>",detail_selected)
+    drag = {"id":None}
+    def drag_start(event):
+        drag["id"] = table.identify_row(event.y) or None
+    def drop(event):
+        ident = drag.pop("id", None)
+        target = root.winfo_containing(event.x_root,event.y_root)
+        day = getattr(target,"editorial_day",None)
+        if not ident or not day or ident not in selected_rows:
+            return
+        old = datetime.fromisoformat(selected_rows[ident]["due"])
+        target_date = datetime.strptime(month.get(),"%Y-%m")
+        due = old.replace(year=target_date.year,month=target_date.month,day=day)
+        if messagebox.askyesno("Reagendar",f"Mover para {due.isoformat()}? A aprovação será invalidada.",parent=root):
+            q.reagendar(ident,due.isoformat(),root=folder.get() or None)
+            refresh()
+    table.bind("<ButtonPress-1>",drag_start,add="+")
+    table.bind("<ButtonRelease-1>",lambda event: guarded(lambda:drop(event))(),add="+")
     def refresh():
         start = datetime.strptime(month.get(),"%Y-%m").replace(tzinfo=timezone.utc)
         end = (start.replace(day=28)+timedelta(days=4)).replace(day=1)
@@ -240,7 +257,9 @@ def main(*, smoke=False):
         for i,week in enumerate(calendar.monthcalendar(start.year,start.month),1):
             for j,day in enumerate(week):
                 if day:
-                    ttk.Label(grid,text=f"{day:02d}  ·  {count.get(day,0)}").grid(row=i,column=j,sticky="ew",pady=3)
+                    cell = ttk.Label(grid,text=f"{day:02d}  ·  {count.get(day,0)}",padding=5,relief="groove")
+                    cell.editorial_day = day
+                    cell.grid(row=i,column=j,sticky="nsew",padx=2,pady=2)
         slots = {}
         for r in rows:
             if r["state"] == "cancelled":
@@ -271,10 +290,20 @@ def main(*, smoke=False):
             refresh()
             status.set("Pacote ZIP criado. Nenhuma publicação realizada.")
     def history():
-        put(detail,json.dumps(q.historico(selection()),ensure_ascii=False,indent=2))
+        put(detail,json.dumps(q.linhagem(selection()),ensure_ascii=False,indent=2))
+    def review():
+        q.enviar_revisao(selection()); refresh()
+    def schedule():
+        q.agendar_editorial(selection()); refresh()
+    def reschedule():
+        from tkinter import simpledialog
+        ident = selection()
+        value = simpledialog.askstring("Reagendar", "Novo horário ISO com fuso (invalida aprovação):", initialvalue=selected_rows[ident]["due"], parent=root)
+        if value:
+            q.reagendar(ident,value,root=folder.get() or None); refresh()
     bar = ttk.Frame(cal)
     bar.pack(fill="x")
-    for label,fn in [("Aprovar revisão",approve),("Cancelar",cancel),("Exportar ZIP",export),("Histórico",history)]:
+    for label,fn in [("Enviar revisão",review),("Aprovar",approve),("Agendar",schedule),("Reagendar",reschedule),("Cancelar",cancel),("Exportar ZIP",export),("Histórico",history)]:
         ttk.Button(bar,text=label,command=guarded(fn)).pack(side="left",padx=3)
     show("Central de comando")
     if smoke:
