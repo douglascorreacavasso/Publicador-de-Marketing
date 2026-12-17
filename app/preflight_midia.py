@@ -83,6 +83,47 @@ def preflight(root, manifest, *, max_bytes=MAX_BYTES):
             "limites": ["Não comprova direitos ou aprovação humana", "Não decodifica mídia nem valida regras de canal",
                         "Usar diretório local confiável; revalidar imediatamente antes da entrega"]}
 
+def gerar_manifesto(root, files, rights_ref, *, max_bytes=MAX_BYTES):
+    """Gera manifesto a partir de seleção local; não copia nem converte arquivos."""
+    root = Path(root).resolve(strict=True)
+    if not isinstance(rights_ref, str) or not rights_ref.strip() or len(rights_ref) > 500:
+        raise ValueError("Informe a referência declarada de direitos")
+    if not isinstance(files, (list, tuple)) or not 1 <= len(files) <= MAX_FILES:
+        raise ValueError("Selecione de 1 a 100 arquivos")
+    if type(max_bytes) is not int or max_bytes < 1:
+        raise ValueError("Limite inválido")
+    items = []
+    total = 0
+    for file in files:
+        selected = Path(file)
+        if not selected.is_absolute():
+            selected = root / selected
+        name = selected.relative_to(root).as_posix()
+        path = _path(root, name)
+        suffix = path.suffix.lower()
+        kind = next((k for k, ext in EXTENSIONS.items() if suffix in ext), None)
+        if kind is None:
+            raise ValueError("Extensão não reconhecida: " + name)
+        size = path.stat().st_size
+        if not 0 < size <= max_bytes - total:
+            raise ValueError("Tamanho inválido ou limite excedido")
+        h = hashlib.sha256()
+        count = 0
+        with path.open("rb") as stream:
+            while chunk := stream.read(1024 * 1024):
+                count += len(chunk)
+                if count > size:
+                    raise ValueError("Arquivo cresceu durante leitura")
+                h.update(chunk)
+        if count != size:
+            raise ValueError("Tamanho alterado durante leitura")
+        total += count
+        items.append({"path": name, "kind": kind, "bytes": size,
+                      "sha256": h.hexdigest(), "rights_ref": rights_ref.strip()})
+    manifest = {"schema":"MediaManifest/1", "assets":items}
+    preflight(root, manifest, max_bytes=max_bytes)
+    return manifest
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("root", type=Path)
