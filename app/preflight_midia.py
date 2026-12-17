@@ -85,7 +85,8 @@ def preflight(root, manifest, *, max_bytes=MAX_BYTES):
 
 def gerar_manifesto(root, files, rights_ref, *, max_bytes=MAX_BYTES):
     """Gera manifesto a partir de seleção local; não copia nem converte arquivos."""
-    root = Path(root).resolve(strict=True)
+    original_root = Path(root).absolute()
+    root = original_root.resolve(strict=True)
     if not isinstance(rights_ref, str) or not rights_ref.strip() or len(rights_ref) > 500:
         raise ValueError("Informe a referência declarada de direitos")
     if not isinstance(files, (list, tuple)) or not 1 <= len(files) <= MAX_FILES:
@@ -98,7 +99,13 @@ def gerar_manifesto(root, files, rights_ref, *, max_bytes=MAX_BYTES):
         selected = Path(file)
         if not selected.is_absolute():
             selected = root / selected
-        name = selected.relative_to(root).as_posix()
+        # Windows pode fornecer raiz temporária em formato 8.3. Preservar o
+        # caminho relativo lexical para que _path ainda rejeite symlinks.
+        try:
+            relative = selected.relative_to(original_root)
+        except ValueError:
+            relative = selected.relative_to(root)
+        name = relative.as_posix()
         path = _path(root, name)
         suffix = path.suffix.lower()
         kind = next((k for k, ext in EXTENSIONS.items() if suffix in ext), None)
