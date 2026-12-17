@@ -106,6 +106,28 @@ def main(*, smoke=False):
         if f.stat().st_size > 1024*1024:
             raise ValueError("Manifesto excede 1 MiB")
         return json.loads(f.read_text(encoding="utf-8"))
+    def generate_manifest():
+        from tkinter import simpledialog
+        from .preflight_midia import gerar_manifesto
+        directory = folder.get() or filedialog.askdirectory(parent=root)
+        if not directory:
+            return
+        paths = filedialog.askopenfilenames(parent=root, initialdir=directory, title="Selecione mídias na pasta")
+        if not paths:
+            return
+        rights = simpledialog.askstring("Direitos de uso", "Referência de direitos declarada para os arquivos:", parent=root)
+        if rights is None:
+            return
+        output = filedialog.asksaveasfilename(parent=root, defaultextension=".json", filetypes=[("JSON","*.json")])
+        if not output:
+            return
+        m = gerar_manifesto(directory, list(paths), rights)
+        with Path(output).open("x", encoding="utf-8") as stream:
+            json.dump(m, stream, ensure_ascii=False, indent=2)
+        folder.set(directory)
+        manifest.set(output)
+        put(media_report, json.dumps(m, ensure_ascii=False, indent=2))
+        status.set("Manifesto gerado e verificado localmente.")
     def inspect():
         m = read_manifest()
         if not folder.get() or m is None:
@@ -144,6 +166,7 @@ def main(*, smoke=False):
     ttk.Button(actions, text="Verificar integridade", command=guarded(inspect)).pack(side="left")
     probe_button = ttk.Button(actions, text="Inspecionar FFprobe", command=guarded(probe))
     probe_button.pack(side="left", padx=8)
+    ttk.Button(actions, text="Gerar manifesto", command=guarded(generate_manifest)).pack(side="left", padx=5)
     ttk.Button(actions, text="Limpar seleção", command=lambda: (folder.set(""), manifest.set(""), put(media_report,""))).pack(side="left")
     media_report.pack(fill="both", expand=True)
     def save():
@@ -218,7 +241,15 @@ def main(*, smoke=False):
             for j,day in enumerate(week):
                 if day:
                     ttk.Label(grid,text=f"{day:02d}  ·  {count.get(day,0)}").grid(row=i,column=j,sticky="ew",pady=3)
-        summary.set(f"Mês {month.get()} UTC • {len(rows)} tarefas\n" + "  |  ".join(f"{k}: {v}" for k,v in sorted(states.items())))
+        slots = {}
+        for r in rows:
+            if r["state"] == "cancelled":
+                continue
+            d = r["draft"]
+            key = (r["due"], d["canal"], d["conta"])
+            slots[key] = slots.get(key, 0) + 1
+        conflicts = sum(n - 1 for n in slots.values() if n > 1)
+        summary.set(f"Mês {month.get()} UTC • {len(rows)} tarefas • {conflicts} coincidências de horário/conta/canal\n" + "  |  ".join(f"{k}: {v}" for k,v in sorted(states.items())))
         put(detail,"Selecione uma tarefa para revisar o conteúdo exato e o hash.")
     def approve():
         ident = selection()
