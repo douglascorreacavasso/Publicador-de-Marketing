@@ -53,13 +53,16 @@ def main():
     if os.name=="nt":
         import ctypes
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(ID)
-    root=tk.Tk();root.title(NOME+" — 0.4.0");root.geometry("950x730");root.minsize(680,540);root.configure(bg="#0A1428")
+    root=tk.Tk();root.title(NOME+" — 0.4.0");root.geometry("950x730");root.minsize(680,600);root.configure(bg="#0A1428")
+    from .tema import instalar
+    instalar(root,COR)
     base=Path(__file__).resolve().parent.parent/"identidade_visual"
     logo=tk.PhotoImage(file=str(base/"logo.png"));root.iconphoto(True,logo)
     if os.name=="nt":root.iconbitmap(str(base/"app.ico"))
     tk.Label(root,text=NOME,font=("Segoe UI",22,"bold"),bg="#0A1428",fg=COR).pack(pady=18)
     tk.Label(root,text="JSON: campanha, revisao, destino, aprovado. Apenas pré-validação local.",bg="#0A1428",fg="white").pack()
-    entrada=tk.Text(root,height=8,bg="#162740",fg="white",insertbackground="white",wrap="word");entrada.pack(fill="x",padx=22,pady=10)
+    ttk.Label(root,text="01  ·  Dados de entrada",style="Section.TLabel").pack(anchor="w",padx=22,pady=(8,0))
+    entrada=tk.Text(root,height=7,bg="#162740",fg="white",insertbackground="white",wrap="word");entrada.pack(fill="x",padx=22,pady=10)
     barra=ttk.Frame(root);barra.pack(fill="x",padx=22)
     modo=tk.BooleanVar(value=True)
     saida=tk.Text(root,bg="#162740",fg="white",state="disabled",wrap="word")
@@ -75,9 +78,9 @@ def main():
                 registrar(Path(os.environ.get("LOCALAPPDATA",str(Path.home()/".local/share")))/ID/"dados.sqlite",e,r)
             saida.configure(state="normal");saida.delete("1.0","end");saida.insert("1.0",json.dumps(r,ensure_ascii=False,indent=2));saida.configure(state="disabled")
         except Exception as e:messagebox.showerror("Entrada inválida",str(e))
-    ttk.Button(barra,text="Exemplo — Modo Aula",command=exemplo).pack(side="left")
-    ttk.Button(barra,text="Validar intenção de distribuição",command=executar).pack(side="left",padx=8)
-    ttk.Checkbutton(barra,text="Modo Aula (sem histórico)",variable=modo).pack(side="left")
+    ttk.Button(barra,text="Exemplo — Modo Aula",command=exemplo).grid(row=0,column=0,sticky="w")
+    ttk.Button(barra,text="Validar intenção de distribuição",command=executar,style="Accent.TButton").grid(row=0,column=1,sticky="w",padx=8)
+    ttk.Checkbutton(barra,text="Modo Aula — sem gravação de experiência",variable=modo).grid(row=1,column=0,columnspan=2,sticky="w",pady=(4,0))
     def abrir_fila():
         if modo.get():
             messagebox.showinfo("Modo Aula","Desmarque Modo Aula para acessar a fila real. Nenhuma tarefa de aula será agendada.")
@@ -145,5 +148,6 @@ def main():
         atualizar()
     fila_barra=ttk.Frame(root);fila_barra.pack(fill="x",padx=22,pady=8)
     ttk.Button(fila_barra,text="Abrir fila real de distribuição",command=abrir_fila).pack(side="left")
+    ttk.Label(root,text="02  ·  Resultado da operação",style="Section.TLabel").pack(anchor="w",padx=22,pady=(4,0))
     saida.pack(fill="both",expand=True,padx=22,pady=14);exemplo();root.mainloop()
 if __name__=="__main__":main()
