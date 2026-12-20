@@ -1,0 +1,15 @@
+{
+  "app_id": "DouglasCorreaCavasso.PublicadorMarketing",
+  "nome": "Publicador de Marketing",
+  "versao": "0.1.0",
+  "modo": "pronto",
+  "executavel": "Publicador-de-Marketing.exe",
+  "pronto": {
+    "comando": "./instalador/build_embutido.ps1",
+    "pasta_saida": "dist/Publicador-de-Marketing"
+  },
+  "icone": "identidade_visual/app.ico",
+  "teste_fumaca": {
+    "espera_segundos": 20
+  }
+}
