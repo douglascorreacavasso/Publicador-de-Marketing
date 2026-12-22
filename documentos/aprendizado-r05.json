@@ -1,0 +1,256 @@
+{
+  "treino": 18,
+  "reserva": 18,
+  "experiencias": 54,
+  "arestas": 117,
+  "abstencoes": 10,
+  "top1Nativo": 10,
+  "top1Candidato": 18,
+  "top1RegraContextoInformado": 18,
+  "rows": [
+    {
+      "perfil": "cartao",
+      "ordemCandidata": [
+        "titulo",
+        "espacos"
+      ],
+      "ordemBaseline": [
+        "titulo",
+        "espacos"
+      ],
+      "alvo": "titulo",
+      "absteve": true
+    },
+    {
+      "perfil": "boletim",
+      "ordemCandidata": [
+        "pontuacao",
+        "espacos",
+        "titulo"
+      ],
+      "ordemBaseline": [
+        "espacos",
+        "titulo",
+        "pontuacao"
+      ],
+      "alvo": "pontuacao",
+      "absteve": false
+    },
+    {
+      "perfil": "legenda",
+      "ordemCandidata": [
+        "espacos",
+        "pontuacao"
+      ],
+      "ordemBaseline": [
+        "pontuacao",
+        "espacos"
+      ],
+      "alvo": "espacos",
+      "absteve": false
+    },
+    {
+      "perfil": "cartao",
+      "ordemCandidata": [
+        "titulo",
+        "pontuacao"
+      ],
+      "ordemBaseline": [
+        "titulo",
+        "pontuacao"
+      ],
+      "alvo": "titulo",
+      "absteve": true
+    },
+    {
+      "perfil": "boletim",
+      "ordemCandidata": [
+        "espacos",
+        "titulo"
+      ],
+      "ordemBaseline": [
+        "espacos",
+        "titulo"
+      ],
+      "alvo": "espacos",
+      "absteve": true
+    },
+    {
+      "perfil": "legenda",
+      "ordemCandidata": [
+        "espacos",
+        "pontuacao",
+        "titulo"
+      ],
+      "ordemBaseline": [
+        "pontuacao",
+        "espacos",
+        "titulo"
+      ],
+      "alvo": "espacos",
+      "absteve": false
+    },
+    {
+      "perfil": "cartao",
+      "ordemCandidata": [
+        "espacos",
+        "pontuacao"
+      ],
+      "ordemBaseline": [
+        "espacos",
+        "pontuacao"
+      ],
+      "alvo": "espacos",
+      "absteve": true
+    },
+    {
+      "perfil": "boletim",
+      "ordemCandidata": [
+        "pontuacao",
+        "titulo"
+      ],
+      "ordemBaseline": [
+        "titulo",
+        "pontuacao"
+      ],
+      "alvo": "pontuacao",
+      "absteve": false
+    },
+    {
+      "perfil": "legenda",
+      "ordemCandidata": [
+        "espacos",
+        "titulo"
+      ],
+      "ordemBaseline": [
+        "espacos",
+        "titulo"
+      ],
+      "alvo": "espacos",
+      "absteve": true
+    },
+    {
+      "perfil": "cartao",
+      "ordemCandidata": [
+        "titulo",
+        "espacos",
+        "pontuacao"
+      ],
+      "ordemBaseline": [
+        "titulo",
+        "espacos",
+        "pontuacao"
+      ],
+      "alvo": "titulo",
+      "absteve": true
+    },
+    {
+      "perfil": "boletim",
+      "ordemCandidata": [
+        "pontuacao",
+        "espacos"
+      ],
+      "ordemBaseline": [
+        "espacos",
+        "pontuacao"
+      ],
+      "alvo": "pontuacao",
+      "absteve": false
+    },
+    {
+      "perfil": "legenda",
+      "ordemCandidata": [
+        "pontuacao",
+        "titulo"
+      ],
+      "ordemBaseline": [
+        "pontuacao",
+        "titulo"
+      ],
+      "alvo": "pontuacao",
+      "absteve": true
+    },
+    {
+      "perfil": "cartao",
+      "ordemCandidata": [
+        "titulo",
+        "espacos"
+      ],
+      "ordemBaseline": [
+        "titulo",
+        "espacos"
+      ],
+      "alvo": "titulo",
+      "absteve": true
+    },
+    {
+      "perfil": "boletim",
+      "ordemCandidata": [
+        "pontuacao",
+        "espacos",
+        "titulo"
+      ],
+      "ordemBaseline": [
+        "espacos",
+        "titulo",
+        "pontuacao"
+      ],
+      "alvo": "pontuacao",
+      "absteve": false
+    },
+    {
+      "perfil": "legenda",
+      "ordemCandidata": [
+        "espacos",
+        "pontuacao"
+      ],
+      "ordemBaseline": [
+        "pontuacao",
+        "espacos"
+      ],
+      "alvo": "espacos",
+      "absteve": false
+    },
+    {
+      "perfil": "cartao",
+      "ordemCandidata": [
+        "titulo",
+        "pontuacao"
+      ],
+      "ordemBaseline": [
+        "titulo",
+        "pontuacao"
+      ],
+      "alvo": "titulo",
+      "absteve": true
+    },
+    {
+      "perfil": "boletim",
+      "ordemCandidata": [
+        "espacos",
+        "titulo"
+      ],
+      "ordemBaseline": [
+        "espacos",
+        "titulo"
+      ],
+      "alvo": "espacos",
+      "absteve": true
+    },
+    {
+      "perfil": "legenda",
+      "ordemCandidata": [
+        "espacos",
+        "pontuacao",
+        "titulo"
+      ],
+      "ordemBaseline": [
+        "pontuacao",
+        "espacos",
+        "titulo"
+      ],
+      "alvo": "espacos",
+      "absteve": false
+    }
+  ]
+}
