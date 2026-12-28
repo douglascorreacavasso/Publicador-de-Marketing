@@ -31,7 +31,21 @@ def main():
     p.add_argument('--listar-fila',action='store_true')
     p.add_argument('--cancelar-job')
     p.add_argument('--exportar-job',nargs=2,metavar=('JOB','DESTINO'))
+    p.add_argument("--preflight-legenda",type=Path,help="Pré-flight local de legenda; sem fila ou conta")
+    p.add_argument("--limite-editorial",type=int)
+    p.add_argument("--cain-feedback",nargs=2,metavar=("RECIBO","NOTA"))
     a=p.parse_args()
+    if a.preflight_legenda:
+        if any((a.autoteste,a.estudio,a.entrada,a.enfileirar,a.listar_fila,a.cancelar_job,a.exportar_job,a.cain_feedback,a.exportar_experiencias,a.resumo_rede,a.avaliar)):p.error("Escolha somente o pre-flight local.")
+        if a.limite_editorial is None:p.error("Informe --limite-editorial.")
+        from .cain_preflight import preflight
+        print(json.dumps(preflight(ler_entrada(a.preflight_legenda),a.limite_editorial),ensure_ascii=False));return
+    if a.cain_feedback:
+        if any((a.autoteste,a.estudio,a.entrada,a.enfileirar,a.listar_fila,a.cancelar_job,a.exportar_job,a.exportar_experiencias,a.resumo_rede,a.avaliar)):p.error("Escolha somente feedback CAIN.")
+        from .cain_preflight import feedback
+        receipt,nota=a.cain_feedback
+        if nota not in ("1","-1"):p.error("Nota CAIN: 1 ou -1")
+        print(json.dumps(feedback(receipt,nota=="1")));return
     if a.estudio:
         if any((a.autoteste,a.entrada,a.enfileirar,a.listar_fila,a.cancelar_job,a.exportar_job,a.exportar_experiencias,a.resumo_rede,a.avaliar)):p.error("Escolha apenas o estúdio ou outra operação.")
         from .estudio_editorial import main as estudio

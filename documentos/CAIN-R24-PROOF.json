@@ -1,0 +1,19 @@
+{
+  "base": "7c5de714e90a9a3bee476e777d31e813efd7b7ae",
+  "version": "Estudio editorial CAIN R24.1",
+  "tests_passed": 16,
+  "tests_skipped_symlink_permission": 1,
+  "cli_real": true,
+  "variants": 1,
+  "max_length_by_variant": [
+    30
+  ],
+  "limit": 40,
+  "all_text_preserved": true,
+  "native_tkinter_hidden_editor": true,
+  "native_register_draft_button_abstained": true,
+  "native_feedback_button_saved": true,
+  "queue_jobs_delta": 0,
+  "no_account_or_credentials_read": true,
+  "no_physical_install_found": true
+}
