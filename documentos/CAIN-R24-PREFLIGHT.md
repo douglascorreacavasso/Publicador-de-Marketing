@@ -1,0 +1,9 @@
+# Publicador - Estúdio editorial CAIN R24.1 (candidato V2)
+
+O compositor real de --estudio recebe um limite editorial local de caracteres, opcional, definido pelo operador (nao e limite confirmado de plataforma). Se cabe, salva normalmente sem consulta CAIN. Se espacos normalizados bastam, sugere o ajuste deterministico sem CAIN. Se ainda excede, CAIN R24 resolve uma divisao em novas estruturas de rascunhos, usando apenas frases completas ja presentes e o limite. Valida replay por indices, reconstrucao integral do texto normalizado e comprimento de cada parte. Nenhum texto inventado, truncado, publicado ou aprovado. Se nao houver particao segura, abstencao; legenda e fila nao se alteram. A pre-visualizacao exibe partes e recibos; operador decide manualmente o texto a usar.
+
+Feedback apenas sobre utilidade editorial, no grafo CAIN R17 original, SQLite cain24/editorial.sqlite separado da outbox. Ranking por formato no contexto definido, sem conta ou credenciais passadas ao CAIN; nenhuma aprovacão automatica. CLI local --preflight-legenda arquivo.txt --limite-editorial N, --cain-feedback RECIBO 1|-1; sem job no preflight. Node 22+ local ou fallback. Sem novo treino neural/pulsos. 33 hashes upstream.
+
+Base V2 7c5de71 com compositor real, preservados main e experimento R05 069f373 (branch independente). Nenhuma instalacao fisica registrada localizada; candidato de fonte, nao substitui programa aprovado.
+
+Provas: 16 testes positivos/negativos e 1 skip por permissao Windows de symlink; CLI real com limite 40 e maximo 30 por parte, texto integral, feedback reaberto; compositor Tkinter verdadeiro oculto, botao registrar rascunho nao inseriu nenhuma tarefa (zero), nenhum campo de conta preenchido; botao feedback do CAIN gravou no banco separado. Sem instalacao fisica localizada e sem integracao CMP.

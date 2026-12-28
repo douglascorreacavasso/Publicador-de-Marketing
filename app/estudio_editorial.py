@@ -7,12 +7,13 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from .editorial import Editorial, criar_rascunho, CANAIS
 from .experiencia import pasta_dados
+from .cain_preflight import preflight as caption_preflight, feedback as caption_feedback
 from .tema import instalar
 from .biblioteca_midia import analisar_biblioteca, PERFIS
 
 def main(*, smoke=False, capture_dir=None):
     root = tk.Tk()
-    root.title("Publicador de Marketing | Estúdio editorial")
+    root.title("Publicador de Marketing | Estúdio editorial CAIN R24.1")
     root.geometry("1280x800")
     root.minsize(950, 650)
     instalar(root, "#59E2D0")
@@ -80,6 +81,9 @@ def main(*, smoke=False, capture_dir=None):
         values[key] = v
         widget = ttk.Combobox(form, textvariable=v, values=CANAIS, state="readonly") if key == "canal" else ttk.Entry(form, textvariable=v)
         widget.grid(row=i, column=1, sticky="ew", padx=8, pady=4)
+    ttk.Label(form,text="Limite editorial local (caracteres, opcional)").grid(row=5,column=0,sticky="w",pady=4)
+    caption_limit=tk.StringVar(value="")
+    ttk.Entry(form,textvariable=caption_limit).grid(row=5,column=1,sticky="ew",padx=8,pady=4)
     form.columnconfigure(1, weight=1)
     split = ttk.Frame(comp)
     split.pack(fill="both",expand=True,pady=10)
@@ -192,7 +196,32 @@ def main(*, smoke=False, capture_dir=None):
     ttk.Button(actions, text="Gerar manifesto", command=guarded(generate_manifest)).pack(side="left", padx=5)
     ttk.Button(actions, text="Limpar seleção", command=lambda: (folder.set(""), manifest.set(""), put(media_report,""))).pack(side="left")
     media_report.pack(fill="both", expand=True)
+    def revisar_limite():
+        raw=caption_limit.get().strip()
+        if not raw:return True
+        if not raw.isdigit():raise ValueError("Limite local deve ser um número inteiro.")
+        # Before reading account, media, or any queue data.
+        original=legenda.get("1.0","end-1c")
+        r=caption_preflight(original,int(raw),values["campanha"].get() or "local")
+        if r["estado"]=="adequado":return True
+        msg=["Pré-flight local: "+r["estado"],"Rascunho original mantido. Nada registrado, agendado ou publicado."]
+        for i,a in enumerate(r["alternativas"],1):
+            msg.append("Alternativa "+str(i)+" — recibo "+a.get("receipt","baseline, sem CAIN"))
+            msg.extend("Parte "+str(j)+": "+part for j,part in enumerate(a["partes"],1))
+        put(preview,"\n\n".join(msg))
+        status.set("Limite excedido; revise os rascunhos sugeridos manualmente.")
+        return False
+    def avaliar_cain():
+        from tkinter import simpledialog
+        receipt=simpledialog.askstring("Feedback CAIN","Recibo da alternativa mostrada:",parent=root)
+        if not receipt:return
+        verdict=messagebox.askyesnocancel("Feedback CAIN","Divisão útil? Sim ou Não. Não aprova publicação.",parent=root)
+        if verdict is not None:
+            caption_feedback(receipt,verdict)
+            status.set("Feedback editorial registrado no grafo CAIN separado.")
+    ttk.Button(comp,text="Avaliar proposta CAIN",command=guarded(avaliar_cain)).pack(anchor="e")
     def save():
+        if not revisar_limite():return
         m = read_manifest()
         if m is not None and not folder.get():
             raise ValueError("Selecione a pasta da mídia")
